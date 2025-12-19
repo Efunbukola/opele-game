@@ -1,0 +1,250 @@
+<div class="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+  <div class="w-full max-w-3xl text-black">
+
+    <!-- Header -->
+    <div class="rounded-2xl bg-white border border-black/10 shadow-xl p-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="text-sm text-black">Form the correct Odù on the Ọ̀pẹ̀lẹ̀ chain</div>
+          <h1 class="text-2xl font-semibold mt-1 text-black">{{ current?.displayName }}</h1>
+        </div>
+
+        <div class="flex gap-3 text-sm">
+          <div class="rounded-xl bg-white border border-black/10 px-3 py-2">
+            <div class="text-black">Score</div>
+            <div class="font-semibold text-black">{{ score }}</div>
+          </div>
+          <div class="rounded-xl bg-white border border-black/10 px-3 py-2">
+            <div class="text-black">Streak</div>
+            <div class="font-semibold text-black">{{ streak }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback -->
+      <div
+        *ngIf="feedback.type !== 'idle'"
+        class="mt-4 rounded-xl px-4 py-3 border text-black"
+        [ngClass]="{
+          'bg-emerald-100 border-emerald-300': feedback.type === 'correct',
+          'bg-rose-100 border-rose-300': feedback.type === 'wrong'
+        }"
+      >
+        {{ feedback.message }}
+      </div>
+    </div>
+
+    <!-- Board -->
+    <div class="mt-4 rounded-2xl bg-white border border-black/10 shadow-xl p-5">
+      <div class="text-sm text-black mb-4">
+        Tap the seeds to flip <span class="font-semibold">UP</span> / <span class="font-semibold">DOWN</span>.
+      </div>
+
+      <!-- Toggles -->
+<div class="flex flex-col gap-3 mb-4">
+
+  <!-- Display mode toggle: Opele vs Opon -->
+  <div class="flex items-center gap-3">
+    <label class="inline-flex items-center cursor-pointer">
+      <input
+        id="modeDisplay"
+        type="checkbox"
+        class="sr-only peer"
+        [ngModel]="displayMode === DisplayMode.OPON"
+        (ngModelChange)="displayMode = $event ? DisplayMode.OPON : DisplayMode.OPELE; onDisplayModeChanged()"
+      />
+
+      <div
+        class="relative w-9 h-5 bg-gray-400 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-soft
+               rounded-full peer
+               peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full
+               peer-checked:after:border-buffer
+               after:content-[''] after:absolute after:top-[2px] after:start-[2px]
+               after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all
+               peer-checked:bg-brand"
+      ></div>
+
+      <span class="select-none ms-3 text-sm font-medium text-heading">
+        {{ displayMode === DisplayMode.OPON ? 'Ọpọ́n mode (drawing I or II)' : 'Ọ̀pẹ̀lẹ̀ mode (divining chain)' }}
+      </span>
+    </label>
+  </div>
+
+  <!-- 256 toggle -->
+  <div class="flex items-center gap-3">
+    <label class="inline-flex items-center cursor-pointer">
+      <input
+        id="mode256"
+        type="checkbox"
+        class="sr-only peer"
+        [(ngModel)]="testAll256"
+        (change)="onModeChanged()"
+      />
+
+      <div
+        class="relative w-9 h-5 bg-gray-400 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-soft
+               rounded-full peer
+               peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full
+               peer-checked:after:border-buffer
+               after:content-[''] after:absolute after:top-[2px] after:start-[2px]
+               after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all
+               peer-checked:bg-brand"
+      ></div>
+
+      <span class="select-none ms-3 text-sm font-medium text-heading">
+        {{ testAll256 ? 'Testing all 256 Odù' : 'Testing only 16 Major Odù' }}
+      </span>
+    </label>
+  </div>
+
+</div>
+
+
+      <div class="flex items-center justify-center py-6">
+  <div
+    class="relative shrink-0 rounded-full bg-green-900
+           border-8 border-green-800 shadow-2xl ring-4 ring-black/30
+           w-80 h-80
+           sm:w-[28rem] sm:h-[28rem]
+           md:w-[34rem] md:h-[34rem]
+           lg:w-[40rem] lg:h-[40rem]
+           flex items-center justify-center"
+  >
+    <!-- Inner highlight -->
+    <div class="absolute inset-6 rounded-full bg-white/20 pointer-events-none"></div>
+
+    <!-- ========================= -->
+    <!-- OPELE MODE (circles)       -->
+    <!-- ========================= -->
+    <ng-container *ngIf="displayMode === DisplayMode.OPELE; else oponTpl">
+      <div
+        class="relative grid grid-cols-2 grid-rows-4 place-items-center
+               w-[70%] h-[70%]
+               gap-x-10 gap-y-6
+               sm:gap-x-14 sm:gap-y-8
+               md:gap-x-16 md:gap-y-10"
+      >
+        <ng-container *ngFor="let face of player8; let i = index">
+          <button
+            type="button"
+            (click)="toggle(i)"
+            class="relative rounded-full border-4 border-yellow-900 shadow-lg
+                   flex items-center justify-center
+                   transition active:scale-95
+                   w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20"
+            [ngClass]="{
+              'bg-yellow-900': face === SeedFace.DOWN,
+              'bg-yellow-600': face === SeedFace.UP
+            }"
+            [style.grid-column]="i < 4 ? 1 : 2"
+            [style.grid-row]="(i % 4) + 1"
+            [attr.aria-label]="seedSide(i) + ' seed ' + seedPos(i) + ' is ' + (face === SeedFace.UP ? 'UP' : 'DOWN')"
+          >
+            <span
+              *ngIf="face === SeedFace.UP"
+              class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
+                     w-2 md:w-3 h-2/3 bg-yellow-900 rounded"
+              aria-hidden="true"
+            ></span>
+          </button>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ========================= -->
+    <!-- OPON MODE (I / II tiles)  -->
+    <!-- ========================= -->
+    <ng-template #oponTpl>
+      <div
+        class="relative grid grid-cols-2 grid-rows-4 place-items-center
+               w-[70%] h-[70%]
+               gap-x-10 gap-y-6
+               sm:gap-x-14 sm:gap-y-8
+               md:gap-x-16 md:gap-y-10"
+      >
+        <ng-container *ngFor="let face of player8; let i = index">
+          <button
+            type="button"
+            (click)="toggle(i)"
+            class="rounded-2xl border-2 shadow-md
+                   w-16 h-14 sm:w-20 sm:h-16 md:w-24 md:h-20
+                   flex items-center justify-center
+                   font-extrabold tracking-wide
+                   transition active:scale-95
+                   bg-yellow-900 border-black/20 text-white"
+            [style.grid-column]="i < 4 ? 1 : 2"
+            [style.grid-row]="(i % 4) + 1"
+            [attr.aria-label]="seedSide(i) + ' position ' + seedPos(i) + ' is ' + (face === SeedFace.UP ? 'I (1)' : 'II (2)')"
+          >
+            <span class="text-xl sm:text-2xl md:text-3xl leading-none">
+              {{ face === SeedFace.UP ? 'I' : 'II' }}
+            </span>
+          </button>
+        </ng-container>
+      </div>
+    </ng-template>
+
+  </div>
+</div>
+
+
+      <!-- Controls -->
+<div class="mt-6 flex flex-col sm:flex-row gap-3">
+  <!-- Submit (Green) -->
+  <button
+    type="button"
+    (click)="submit()"
+    class="rounded-xl bg-emerald-600 hover:bg-emerald-500
+           border border-emerald-700
+           px-4 py-3 font-semibold text-black"
+  >
+    Submit
+  </button>
+
+  <!-- Skip (Yellow) -->
+  <button
+    type="button"
+    (click)="newRound()"
+    class="rounded-xl bg-yellow-400 hover:bg-yellow-300
+           border border-yellow-600
+           px-4 py-3 font-semibold text-black"
+  >
+    Skip
+  </button>
+
+  <!-- Reveal (Blue) -->
+  <button
+    type="button"
+    (click)="reveal()"
+    class="rounded-xl bg-sky-600 hover:bg-sky-500
+           border border-sky-700
+           px-4 py-3 font-semibold text-black"
+  >
+    Reveal
+  </button>
+
+  <!-- Restart (Red) -->
+  <button
+    type="button"
+    (click)="resetScore()"
+    class="rounded-xl bg-rose-600 hover:bg-rose-500
+           border border-rose-700
+           px-4 py-3 font-semibold text-black sm:ml-auto"
+  >
+    Restart
+  </button>
+</div>
+
+    </div>
+
+  <div class="mt-4 text-xs text-black text-center bg-white/90 rounded-xl p-2 border border-black/10">
+  <ng-container *ngIf="displayMode === DisplayMode.OPELE; else oponLegend">
+    Down = dark brown • Up = light brown with a middle line •
+  </ng-container>
+  <ng-template #oponLegend>
+    I = 1 (Up) • II = 2 (Down) •
+  </ng-template>
+</div>
+
+  </div>
+</div>
